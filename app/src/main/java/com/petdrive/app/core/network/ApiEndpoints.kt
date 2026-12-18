@@ -29,6 +29,8 @@ object ApiEndpoints {
     fun petReminderDetail(petId: String, reminderId: String) = "/pets/$petId/reminders/$reminderId/"
     fun petShare(petId: String) = "/pets/$petId/share/"
     const val PET_SHARES_ALL = "/pets/shares/"
+    const val PET_SHARES_MINE = "/pets/shares/mine/"
+    fun petShareRespond(shareId: String) = "/pets/shares/mine/$shareId/respond/"
     fun petShareDetail(shareId: String) = "/pets/shares/$shareId/"
     fun petConsultations(petId: String) = "/pets/$petId/consultations/"
     fun petConsultationDetail(petId: String, consultationId: String) = "/pets/$petId/consultations/$consultationId/"

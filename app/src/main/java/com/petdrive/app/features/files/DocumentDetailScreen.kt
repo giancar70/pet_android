@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.petdrive.app.core.model.Document
+import com.petdrive.app.core.model.documentTypeLabel
 import com.petdrive.app.core.model.Pet
 import com.petdrive.app.core.util.relativeDateLabel
 import com.petdrive.app.features.main.GreetingHeader
@@ -117,6 +118,7 @@ fun DocumentDetailScreen(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(
@@ -260,6 +262,8 @@ private fun DocumentDetailContent(document: Document) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            DetailRow("Categoría", documentTypeLabel(document.documentType))
+            HorizontalDivider(color = CardBorder)
             DetailRow("Tipo de archivo", fileTypeLabel(document.mimeType))
             HorizontalDivider(color = CardBorder)
             DetailRow("Fecha", formatDate(document.documentDate ?: document.createdAt))

@@ -213,6 +213,7 @@ fun MainScaffold(onLoggedOut: () -> Unit) {
                 onBack = { showInvitaciones = false },
                 onCompartirMascota = { showCompartirMascota = true },
                 canShare = isOwnerOfSelectedPet,
+                onResponded = { petsViewModel.fetchPets() },
             )
             return
         }

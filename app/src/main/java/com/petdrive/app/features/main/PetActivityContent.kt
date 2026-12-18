@@ -61,6 +61,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.petdrive.app.core.model.Consultation
 import com.petdrive.app.core.model.DewormingApplication
 import com.petdrive.app.core.model.Document
+import com.petdrive.app.core.model.documentTypeLabel
 import com.petdrive.app.core.model.PetEvent
 import com.petdrive.app.core.model.Reminder
 import com.petdrive.app.core.model.ReminderFrequency
@@ -552,7 +553,8 @@ private fun DocumentRow(document: Document, onClick: () -> Unit) {
     // has a file attached" rather than an unrelated standalone document.
     val linkedIncidencia = document.eventTitle
     val title = linkedIncidencia ?: (document.title?.takeIf { it.isNotBlank() } ?: "Documento")
-    val subtitle = document.documentDate?.let { formatIsoDate(it) } ?: formatIsoDateTime(document.createdAt)
+    val dateLabel = document.documentDate?.let { formatIsoDate(it) } ?: formatIsoDateTime(document.createdAt)
+    val subtitle = "${documentTypeLabel(document.documentType)} · $dateLabel"
     RecordRow(
         icon = if (linkedIncidencia != null) Icons.Filled.ReportProblem else Icons.Filled.Description,
         title = title,

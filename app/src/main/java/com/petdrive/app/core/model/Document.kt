@@ -81,3 +81,17 @@ enum class DocumentTypeOption(val apiValue: String, val label: String) {
     VACCINE_CARD("vaccine_card", "Cartilla/Pasaporte (IA)"),
     OTHER("other", "Otros"),
 }
+
+// Display label for an already-saved Document's documentType -- mirrors the backend's
+// DocumentType choices (apps/utils/choices.py). Distinct from DocumentTypeOption.label,
+// which is scan-flow picker copy ("Cartilla/Pasaporte (IA)") rather than a label fit for
+// showing on a saved document's card/detail screen.
+fun documentTypeLabel(documentType: String?): String = when (documentType) {
+    "clinic" -> "Clínica"
+    "invoice" -> "Factura"
+    "labwork" -> "Laboratorio"
+    "prescription" -> "Receta"
+    "vaccine_card" -> "Cartilla de vacunas"
+    "other" -> "Otro"
+    else -> "Documento"
+}

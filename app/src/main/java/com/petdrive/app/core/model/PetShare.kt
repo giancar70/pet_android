@@ -15,6 +15,11 @@ data class UpdatePetShareRequest(
 )
 
 @Serializable
+data class RespondPetShareRequest(
+    val action: String,
+)
+
+@Serializable
 data class PetShare(
     val id: String,
     // "access" (an existing account, already has real permissions) or

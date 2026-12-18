@@ -33,6 +33,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -68,10 +69,17 @@ fun InvitacionesListScreen(
     // Sharing management stays owner-only -- a Colaborador/Solo lectura viewing this
     // screen from a shared pet's context shouldn't be able to invite others to it.
     canShare: Boolean = true,
+    // Called after the user accepts or declines one of their own pending invitations
+    // (see "Invitaciones recibidas" below) so the caller can refresh the pets list --
+    // accepting makes a new pet usable immediately, and the pets list is owned
+    // elsewhere (PetsViewModel), not by this screen's SharingViewModel.
+    onResponded: () -> Unit = {},
     viewModel: SharingViewModel = viewModel(),
 ) {
     val listState by viewModel.allSharesState.collectAsState()
+    val myInvitationsState by viewModel.myInvitationsState.collectAsState()
     val deleteState by viewModel.deleteState.collectAsState()
+    val respondState by viewModel.respondState.collectAsState()
     var petFilter by remember { mutableStateOf<String?>(null) }
     var activeShare by remember { mutableStateOf<PetShare?>(null) }
     var showRoleDialog by remember { mutableStateOf(false) }
@@ -79,12 +87,20 @@ fun InvitacionesListScreen(
 
     LaunchedEffect(Unit) {
         viewModel.fetchAllShares()
+        viewModel.fetchMyInvitations()
         viewModel.resetDeleteState()
+        viewModel.resetRespondState()
     }
     LaunchedEffect(deleteState) {
         if (deleteState is DeleteShareUiState.Success) {
             viewModel.resetDeleteState()
             activeShare = null
+        }
+    }
+    LaunchedEffect(respondState) {
+        if (respondState is RespondShareUiState.Success) {
+            viewModel.resetRespondState()
+            onResponded()
         }
     }
 
@@ -114,6 +130,14 @@ fun InvitacionesListScreen(
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(20.dp))
+
+            InvitacionesRecibidasSection(
+                state = myInvitationsState,
+                respondState = respondState,
+                onAccept = { share -> viewModel.respondToInvitation(share.id, "accept") },
+                onDecline = { share -> viewModel.respondToInvitation(share.id, "decline") },
+            )
+
             if (canShare) {
                 Button(
                     onClick = onCompartirMascota,
@@ -285,6 +309,106 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
+    }
+}
+
+@Composable
+private fun InvitacionesRecibidasSection(
+    state: SharesListUiState,
+    respondState: RespondShareUiState,
+    onAccept: (PetShare) -> Unit,
+    onDecline: (PetShare) -> Unit,
+) {
+    val invitations = (state as? SharesListUiState.Loaded)?.shares.orEmpty()
+    if (invitations.isEmpty()) return
+
+    Text(text = "Invitaciones recibidas", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF333333))
+    Spacer(modifier = Modifier.height(10.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        invitations.forEach { share ->
+            val isResponding = (respondState as? RespondShareUiState.Loading)?.shareId == share.id
+            InvitacionRecibidaRow(
+                share = share,
+                isResponding = isResponding,
+                onAccept = { onAccept(share) },
+                onDecline = { onDecline(share) },
+            )
+        }
+    }
+    if (respondState is RespondShareUiState.Error) {
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(text = respondState.message, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+    }
+    Spacer(modifier = Modifier.height(24.dp))
+}
+
+@Composable
+private fun InvitacionRecibidaRow(
+    share: PetShare,
+    isResponding: Boolean,
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, CardBorder),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier.size(40.dp).background(Color(0xFFD9FEF2), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val source = share.userFullName.ifBlank { share.userEmail }
+                    Text(
+                        text = source.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?",
+                        color = BrandGreen,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                    )
+                }
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "${share.userFullName.ifBlank { share.userEmail }} quiere compartir ${share.petName}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                    )
+                    Text(text = "Acceso como ${roleLabel(share.role)}", color = SubtitleGray, fontSize = 12.sp)
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                OutlinedButton(
+                    onClick = onDecline,
+                    enabled = !isResponding,
+                    shape = RoundedCornerShape(28.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = DeleteRed),
+                    border = BorderStroke(1.dp, DeleteRed),
+                    modifier = Modifier.weight(1f).height(44.dp),
+                ) {
+                    Text(text = "Rechazar", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+                Button(
+                    onClick = onAccept,
+                    enabled = !isResponding,
+                    shape = RoundedCornerShape(28.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandGreen),
+                    modifier = Modifier.weight(1f).height(44.dp),
+                ) {
+                    if (isResponding) {
+                        CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                    } else {
+                        Text(text = "Aceptar", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
+            }
+        }
     }
 }
 

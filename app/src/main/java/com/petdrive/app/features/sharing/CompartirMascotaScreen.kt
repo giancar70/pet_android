@@ -118,6 +118,7 @@ fun CompartirMascotaScreen(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(
@@ -146,7 +147,7 @@ fun CompartirMascotaScreen(
                         Text(text = "Invitación enviada", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "${successShare.userEmail} ahora tiene acceso como ${roleLabel(successShare.role)}.",
+                            text = "${successShare.userEmail} podrá acceder como ${roleLabel(successShare.role)} en cuanto acepte la invitación.",
                             color = SubtitleGray,
                             fontSize = 13.sp,
                             textAlign = TextAlign.Center,
