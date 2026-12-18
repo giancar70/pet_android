@@ -280,6 +280,7 @@ private fun SubirArchivoStep(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(
@@ -450,6 +451,7 @@ private fun ArchivoSeleccionadoStep(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(
@@ -572,6 +574,7 @@ internal fun DocumentoGuardadoStep(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(

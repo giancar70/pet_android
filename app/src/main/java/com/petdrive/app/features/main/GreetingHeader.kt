@@ -47,6 +47,10 @@ fun GreetingHeader(
     onSwitchPetClick: () -> Unit,
     modifier: Modifier = Modifier,
     onEditPhotoClick: (() -> Unit)? = null,
+    // False on screens the pet switcher sheet can't actually be opened from (detail/
+    // registration screens nested deep in MainScaffold's `when` block) -- hides the
+    // chevron/tap affordance there instead of showing a control that does nothing.
+    canSwitchPet: Boolean = true,
 ) {
     val locale = Locale("es", "ES")
     val today = remember { LocalDate.now() }
@@ -75,16 +79,17 @@ fun GreetingHeader(
             }
             Spacer(modifier = Modifier.height(4.dp))
             val greetingName = if (hasPets && selectedPet != null) selectedPet.name else userFullName.orEmpty()
+            val showSwitchAffordance = hasPets && canSwitchPet
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = if (hasPets) {
+                modifier = if (showSwitchAffordance) {
                     Modifier.clickable(onClick = onSwitchPetClick)
                 } else {
                     Modifier
                 },
             ) {
                 Text(text = "Hola, $greetingName", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                if (hasPets) {
+                if (showSwitchAffordance) {
                     Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = BrandGreen)
                 }
             }

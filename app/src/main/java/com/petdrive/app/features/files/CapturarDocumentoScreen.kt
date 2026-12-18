@@ -341,6 +341,7 @@ internal fun DocumentTypeSelectionStep(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
         Column(modifier = Modifier.padding(horizontal = 24.dp)) {
             Text(text = "¿Qué desea escanear?", fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -419,6 +420,7 @@ internal fun ScanPreviewStep(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Box(
@@ -546,6 +548,7 @@ internal fun AnalizandoStep(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
         Column(
             modifier = Modifier
@@ -614,6 +617,7 @@ private fun UploadingStep(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
         Column(
             modifier = Modifier

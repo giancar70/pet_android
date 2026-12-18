@@ -116,6 +116,7 @@ fun RecordatorioDetailScreen(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(modifier = Modifier.padding(horizontal = 24.dp)) {

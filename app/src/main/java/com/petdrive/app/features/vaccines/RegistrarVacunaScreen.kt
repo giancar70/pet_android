@@ -330,6 +330,7 @@ private fun VacunaFormContent(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(
@@ -589,6 +590,7 @@ private fun VacunaSuccessContent(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(

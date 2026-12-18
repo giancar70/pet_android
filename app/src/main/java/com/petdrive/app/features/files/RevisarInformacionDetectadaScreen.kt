@@ -343,6 +343,7 @@ private fun ReviewSummaryStep(
             userFullName = userFullName,
             hasPets = true,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(modifier = Modifier.padding(horizontal = 24.dp)) {
@@ -511,6 +512,7 @@ private fun GuardandoRegistrosStep(selectedPet: Pet?, userFullName: String?) {
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
         Column(
             modifier = Modifier

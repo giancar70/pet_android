@@ -212,6 +212,7 @@ private fun ConsultaFormContent(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(
@@ -541,6 +542,7 @@ private fun ConsultaSuccessContent(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(

@@ -278,6 +278,7 @@ private fun IncidenciaFormContent(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(modifier = Modifier.padding(horizontal = 24.dp)) {
@@ -551,6 +552,7 @@ private fun IncidenciaSuccessContent(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(

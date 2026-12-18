@@ -110,6 +110,7 @@ internal fun VaccineReviewContent(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(

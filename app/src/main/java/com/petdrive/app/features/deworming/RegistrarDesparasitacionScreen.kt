@@ -376,6 +376,7 @@ private fun DesparasitacionFormContent(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(
@@ -663,6 +664,7 @@ private fun DesparasitacionSuccessContent(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(

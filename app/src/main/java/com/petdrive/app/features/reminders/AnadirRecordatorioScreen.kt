@@ -237,6 +237,7 @@ private fun RecordatorioFormContent(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(modifier = Modifier.padding(horizontal = 24.dp)) {
@@ -527,6 +528,7 @@ private fun RecordatorioSuccessContent(
             userFullName = userFullName,
             hasPets = selectedPet != null,
             onSwitchPetClick = {},
+            canSwitchPet = false,
         )
 
         Column(
