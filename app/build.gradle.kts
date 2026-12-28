@@ -16,8 +16,8 @@ android {
         applicationId = "com.petdrive.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 33
-        versionName = "0.1.1"
+        versionCode = 35
+        versionName = "0.1.3"
     }
 
     buildTypes {
