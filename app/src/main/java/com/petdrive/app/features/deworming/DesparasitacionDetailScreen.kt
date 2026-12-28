@@ -201,6 +201,10 @@ private fun DesparasitacionDetailContent(
         HorizontalDivider(color = CardBorder)
         DetailRow("Fecha de aplicación", formatIsoDate(application.appliedOn))
         DetailRow("Próxima fecha prevista", application.nextDueOn?.let { formatIsoDate(it) } ?: "No programada")
+        application.clinicName?.takeIf { it.isNotBlank() }?.let {
+            HorizontalDivider(color = CardBorder)
+            DetailRow("Veterinario / Clínica", it)
+        }
         application.notes?.takeIf { it.isNotBlank() }?.let {
             HorizontalDivider(color = CardBorder)
             DetailRow("Observaciones", it)

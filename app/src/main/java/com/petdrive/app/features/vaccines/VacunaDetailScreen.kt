@@ -205,6 +205,10 @@ private fun VacunaDetailContent(
             HorizontalDivider(color = CardBorder)
             DetailRow("N° de lote", it)
         }
+        dose.vetName?.takeIf { it.isNotBlank() }?.let {
+            HorizontalDivider(color = CardBorder)
+            DetailRow("Veterinario / Clínica", it)
+        }
         dose.notes?.takeIf { it.isNotBlank() }?.let {
             HorizontalDivider(color = CardBorder)
             DetailRow("Observaciones", it)

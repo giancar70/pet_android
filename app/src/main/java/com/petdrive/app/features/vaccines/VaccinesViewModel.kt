@@ -122,6 +122,7 @@ class VaccinesViewModel : ViewModel() {
         appliedOnIso: String,
         nextDueOnIso: String?,
         lotNumber: String?,
+        vetName: String? = null,
         notes: String?,
         markCompleted: Boolean = false,
     ) {
@@ -133,6 +134,7 @@ class VaccinesViewModel : ViewModel() {
                     appliedOn = appliedOnIso,
                     nextDueOn = nextDueOnIso,
                     lotNumber = lotNumber?.takeIf { it.isNotBlank() },
+                    vetName = vetName?.takeIf { it.isNotBlank() },
                     notes = notes?.takeIf { it.isNotBlank() },
                     markCompleted = markCompleted,
                 )
@@ -217,6 +219,7 @@ class VaccinesViewModel : ViewModel() {
         appliedOnIso: String,
         nextDueOnIso: String?,
         lotNumber: String?,
+        vetName: String? = null,
         notes: String?,
         markCompleted: Boolean = false,
     ) {
@@ -230,6 +233,7 @@ class VaccinesViewModel : ViewModel() {
                         appliedOn = appliedOnIso,
                         nextDueOn = nextDueOnIso,
                         lotNumber = lotNumber?.takeIf { it.isNotBlank() },
+                        vetName = vetName?.takeIf { it.isNotBlank() },
                         notes = notes?.takeIf { it.isNotBlank() },
                         markCompleted = markCompleted,
                     ),

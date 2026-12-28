@@ -210,7 +210,7 @@ private fun IncidenciaDetailCard(event: PetEvent) {
         }
         event.issuerName?.takeIf { it.isNotBlank() }?.let {
             HorizontalDivider(color = CardBorder)
-            DetailRow("Registrado por", it)
+            DetailRow("Veterinario / Clínica", it)
         }
     }
 }

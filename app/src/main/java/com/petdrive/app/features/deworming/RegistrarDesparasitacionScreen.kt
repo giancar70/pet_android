@@ -161,6 +161,7 @@ private fun DesparasitacionFormContent(
             (existingDesparasitacion?.nextDueOn ?: draft?.nextDueOn)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
         )
     }
+    var veterinario by remember { mutableStateOf(existingDesparasitacion?.clinicName ?: "") }
     var observaciones by remember { mutableStateOf(existingDesparasitacion?.notes ?: draft?.notes ?: "") }
     var showDatePicker by remember { mutableStateOf(false) }
     var showNextDueDatePicker by remember { mutableStateOf(false) }
@@ -211,6 +212,7 @@ private fun DesparasitacionFormContent(
                 nextDueOnIso = nextDueOn?.toString(),
                 durationMonths = null,
                 productName = producto,
+                clinicName = veterinario,
                 notes = observaciones,
                 markCompleted = markCompleted,
             )
@@ -222,6 +224,7 @@ private fun DesparasitacionFormContent(
                 nextDueOnIso = nextDueOn?.toString(),
                 durationMonths = null,
                 productName = producto,
+                clinicName = veterinario,
                 notes = observaciones,
                 markCompleted = markCompleted,
             )
@@ -498,6 +501,23 @@ private fun DesparasitacionFormContent(
 
             Spacer(modifier = Modifier.height(16.dp))
             FormCard {
+                Text(text = "Veterinario / Clínica", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(text = "  (opcional)", color = SubtitleGray, fontSize = 12.sp)
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = veterinario,
+                    onValueChange = { veterinario = it },
+                    placeholder = { Text("Clínica Vetra") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedBorderColor = CardBorder,
+                        focusedBorderColor = BrandGreen,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
                 Text(text = "Observaciones", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text(text = "  (opcional)", color = SubtitleGray, fontSize = 12.sp)
                 Spacer(modifier = Modifier.height(8.dp))

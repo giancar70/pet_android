@@ -10,6 +10,7 @@ data class CreateDewormingApplicationRequest(
     @SerialName("next_due_on") val nextDueOn: String? = null,
     @SerialName("duration_months") val durationMonths: Int? = null,
     @SerialName("product_name") val productName: String? = null,
+    @SerialName("clinic_name") val clinicName: String? = null,
     val notes: String? = null,
     // Set when the user answered "No" to the overdue-next-due-date confirmation dialog
     // (the date is in the past, but it isn't actually pending anymore) -- the backend
@@ -35,6 +36,7 @@ data class UpdateDewormingApplicationRequest(
     @SerialName("next_due_on") val nextDueOn: String? = null,
     @SerialName("duration_months") val durationMonths: Int? = null,
     @SerialName("product_name") val productName: String? = null,
+    @SerialName("clinic_name") val clinicName: String? = null,
     val notes: String? = null,
     // Set when the user answered "No" to the edit flow's own overdue-next-due-date
     // confirmation dialog -- the backend saves the application as COMPLETED instead of
@@ -53,6 +55,7 @@ data class DewormingApplication(
     @SerialName("next_due_on") val nextDueOn: String? = null,
     @SerialName("duration_months") val durationMonths: Int? = null,
     @SerialName("product_name") val productName: String? = null,
+    @SerialName("clinic_name") val clinicName: String? = null,
     val notes: String? = null,
     val status: String = "active",
     @SerialName("created_at") val createdAt: String,

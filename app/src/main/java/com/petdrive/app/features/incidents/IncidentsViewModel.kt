@@ -124,16 +124,20 @@ class IncidentsViewModel : ViewModel() {
         title: String,
         description: String?,
         eventDateIso: String,
+        veterinaria: String? = null,
         photo: EvidenceFile? = null,
         document: EvidenceFile? = null,
     ) {
         _createState.value = CreateEventUiState.Loading
         viewModelScope.launch {
             try {
+                val issuerName = veterinaria?.takeIf { it.isNotBlank() }
                 val request = CreatePetEventRequest(
                     title = title,
                     description = description?.takeIf { it.isNotBlank() },
                     eventDate = eventDateIso,
+                    issuerName = issuerName,
+                    issuerType = if (issuerName != null) "veterinary" else null,
                 )
                 val event: PetEvent = ApiClient.post(ApiEndpoints.petEvents(petId), request)
                 listOfNotNull(photo, document).forEach { evidence -> uploadEvidence(petId, event.id, evidence) }

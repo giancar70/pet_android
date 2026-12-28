@@ -148,6 +148,7 @@ private fun IncidenciaFormContent(
 
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
+    var veterinario by remember { mutableStateOf("") }
     var date by remember { mutableStateOf(LocalDate.now()) }
     var time by remember { mutableStateOf(LocalTime.now()) }
     var imageBytes by remember { mutableStateOf<ByteArray?>(null) }
@@ -356,6 +357,23 @@ private fun IncidenciaFormContent(
             )
 
             Spacer(modifier = Modifier.height(12.dp))
+            Text(text = "Veterinario / Clínica", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(text = "  (opcional)", color = SubtitleGray, fontSize = 12.sp)
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = veterinario,
+                onValueChange = { veterinario = it },
+                placeholder = { Text("Clínica Vetra") },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = CardBorder,
+                    focusedBorderColor = BrandGreen,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = "Fecha*", fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -439,6 +457,7 @@ private fun IncidenciaFormContent(
                             title = title,
                             description = description,
                             eventDateIso = eventDateIso,
+                            veterinaria = veterinario,
                             photo = photoEvidence,
                             document = documentEvidence,
                         )

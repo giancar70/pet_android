@@ -9,6 +9,7 @@ data class CreateVaccineDoseRequest(
     @SerialName("applied_on") val appliedOn: String,
     @SerialName("next_due_on") val nextDueOn: String? = null,
     @SerialName("lot_number") val lotNumber: String? = null,
+    @SerialName("vet_name") val vetName: String? = null,
     val notes: String? = null,
     // Set when the user answered "No" to the overdue-next-due-date confirmation dialog
     // (the date is in the past, but it isn't actually pending anymore) -- the backend
@@ -32,6 +33,7 @@ data class UpdateVaccineDoseRequest(
     @SerialName("applied_on") val appliedOn: String? = null,
     @SerialName("next_due_on") val nextDueOn: String? = null,
     @SerialName("lot_number") val lotNumber: String? = null,
+    @SerialName("vet_name") val vetName: String? = null,
     val notes: String? = null,
     // Set when the user answered "No" to the edit flow's own overdue-next-due-date
     // confirmation dialog -- the backend saves the dose as COMPLETED instead of the
@@ -46,6 +48,7 @@ data class VaccineDose(
     @SerialName("applied_on") val appliedOn: String,
     @SerialName("next_due_on") val nextDueOn: String? = null,
     @SerialName("lot_number") val lotNumber: String? = null,
+    @SerialName("vet_name") val vetName: String? = null,
     val notes: String? = null,
     val status: String = "active",
     @SerialName("created_at") val createdAt: String,

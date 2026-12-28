@@ -150,6 +150,7 @@ private fun VacunaFormContent(
         )
     }
     var lote by remember { mutableStateOf(existingVacuna?.lotNumber ?: draft?.lotNumber ?: "") }
+    var veterinario by remember { mutableStateOf(existingVacuna?.vetName ?: "") }
     var observaciones by remember { mutableStateOf(existingVacuna?.notes ?: draft?.notes ?: "") }
     var showDatePicker by remember { mutableStateOf(false) }
     var showNextDueDatePicker by remember { mutableStateOf(false) }
@@ -279,6 +280,7 @@ private fun VacunaFormContent(
                 appliedOnIso = date.toString(),
                 nextDueOnIso = nextDueDate?.toString(),
                 lotNumber = lote,
+                vetName = veterinario,
                 notes = observaciones,
                 markCompleted = markCompleted,
             )
@@ -289,6 +291,7 @@ private fun VacunaFormContent(
                 appliedOnIso = date.toString(),
                 nextDueOnIso = nextDueDate?.toString(),
                 lotNumber = lote,
+                vetName = veterinario,
                 notes = observaciones,
                 markCompleted = markCompleted,
             )
@@ -459,6 +462,23 @@ private fun VacunaFormContent(
 
             Spacer(modifier = Modifier.height(16.dp))
             FormCard {
+                Text(text = "Veterinario / Clínica", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(text = "  (opcional)", color = SubtitleGray, fontSize = 10.sp)
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = veterinario,
+                    onValueChange = { veterinario = it },
+                    placeholder = { Text("Clínica Vetra") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedBorderColor = CardBorder,
+                        focusedBorderColor = BrandGreen,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
                 Text(text = "Observaciones", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text(text = "  (opcional)", color = SubtitleGray, fontSize = 10.sp)
                 Spacer(modifier = Modifier.height(8.dp))

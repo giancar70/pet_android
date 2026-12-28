@@ -124,6 +124,7 @@ class DewormingViewModel : ViewModel() {
         nextDueOnIso: String?,
         durationMonths: Int?,
         productName: String?,
+        clinicName: String? = null,
         notes: String?,
         markCompleted: Boolean = false,
     ) {
@@ -136,6 +137,7 @@ class DewormingViewModel : ViewModel() {
                     nextDueOn = nextDueOnIso,
                     durationMonths = durationMonths,
                     productName = productName?.takeIf { it.isNotBlank() },
+                    clinicName = clinicName?.takeIf { it.isNotBlank() },
                     notes = notes?.takeIf { it.isNotBlank() },
                     markCompleted = markCompleted,
                 )
@@ -222,6 +224,7 @@ class DewormingViewModel : ViewModel() {
         nextDueOnIso: String?,
         durationMonths: Int?,
         productName: String?,
+        clinicName: String? = null,
         notes: String?,
         markCompleted: Boolean = false,
     ) {
@@ -236,6 +239,7 @@ class DewormingViewModel : ViewModel() {
                         nextDueOn = nextDueOnIso,
                         durationMonths = durationMonths,
                         productName = productName?.takeIf { it.isNotBlank() },
+                        clinicName = clinicName?.takeIf { it.isNotBlank() },
                         notes = notes?.takeIf { it.isNotBlank() },
                         markCompleted = markCompleted,
                     ),
