@@ -21,13 +21,20 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,6 +45,14 @@ import androidx.compose.ui.unit.sp
 import com.petdrive.app.core.model.Pet
 import com.petdrive.app.core.model.petSpeciesLabel
 import com.petdrive.app.features.main.PetAvatar
+import java.text.Normalizer
+
+// Case- and accent-insensitive "contains" match, mirroring the diacritic-insensitive
+// search already used by the breed picker's `BreedSelectionViewController` on iOS.
+private fun String.normalizedForSearch(): String =
+    Normalizer.normalize(this, Normalizer.Form.NFD)
+        .replace("\\p{Mn}+".toRegex(), "")
+        .lowercase()
 
 private val BrandGreen = Color(0xFF406E5F)
 private val SubtitleGray = Color(0xFF666666)
@@ -52,6 +67,7 @@ fun GestionarPetScreen(
     onAddPet: () -> Unit,
     onOpenPetDetail: (Pet) -> Unit,
 ) {
+    var searchQuery by remember { mutableStateOf("") }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -98,7 +114,39 @@ fun GestionarPetScreen(
             }
             Spacer(modifier = Modifier.height(24.dp))
 
-            pets.forEach { pet ->
+            if (pets.size > 10) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Buscar mascota por nombre") },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedBorderColor = CardBorder,
+                        focusedBorderColor = BrandGreen,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            val filteredPets = if (searchQuery.isNotBlank()) {
+                val normalizedQuery = searchQuery.normalizedForSearch()
+                pets.filter { it.name.normalizedForSearch().contains(normalizedQuery) }
+            } else {
+                pets
+            }
+
+            if (filteredPets.isEmpty()) {
+                Text(
+                    text = "No se encontraron mascotas con ese nombre.",
+                    color = SubtitleGray,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+            }
+            filteredPets.forEach { pet ->
                 PetManageRow(
                     pet = pet,
                     isSelected = pet.id == selectedPetId,
