@@ -74,7 +74,9 @@ private fun statusLabel(status: String): String = when (status) {
 fun RecordatorioDetailScreen(
     selectedPet: Pet?,
     userFullName: String?,
+    petId: String,
     reminderId: String,
+    canEdit: Boolean,
     onBack: () -> Unit,
     onDeleted: () -> Unit,
     viewModel: RemindersViewModel = viewModel(),
@@ -83,8 +85,11 @@ fun RecordatorioDetailScreen(
     val deleteState by viewModel.deleteState.collectAsState()
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(selectedPet?.id, reminderId) {
-        selectedPet?.id?.let { viewModel.fetchRecordatorioDetail(it, reminderId) }
+    // Scoped to the reminder's own pet (petId), not whichever pet is currently
+    // selected on the device -- the Recordatorios list now spans every pet, so a
+    // reminder opened from it may belong to a different pet than selectedPet.
+    LaunchedEffect(petId, reminderId) {
+        viewModel.fetchRecordatorioDetail(petId, reminderId)
     }
 
     // RemindersViewModel is Activity-scoped, so a prior deletion's Success can still be
@@ -142,7 +147,7 @@ fun RecordatorioDetailScreen(
                 )
             }
 
-            if (selectedPet?.canEdit != false) {
+            if (canEdit) {
                 Spacer(modifier = Modifier.height(20.dp))
                 val isDeleting = deleteState is DeleteReminderUiState.Loading
                 OutlinedButton(
@@ -178,7 +183,7 @@ fun RecordatorioDetailScreen(
                 TextButton(
                     onClick = {
                         showDeleteDialog = false
-                        selectedPet?.id?.let { viewModel.deleteRecordatorio(it, reminderId) }
+                        viewModel.deleteRecordatorio(petId, reminderId)
                     },
                 ) { Text("Eliminar", color = DeleteRed) }
             },

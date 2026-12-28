@@ -126,7 +126,8 @@ fun PetActivityContent(
             dewormingViewModel.fetchDesparasitaciones(petId)
             consultationsViewModel.fetchConsultas(petId)
             incidentsViewModel.fetchIncidencias(petId)
-            remindersViewModel.fetchRecordatorios(petId)
+            // Recordatorios' own section below is commented out (dead), and the list is no
+            // longer per-pet anyway (see RemindersViewModel.fetchRecordatorios) -- no fetch here.
             filesViewModel.fetchDocuments(petId)
         }
     }

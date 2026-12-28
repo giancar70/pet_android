@@ -23,19 +23,29 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +59,10 @@ import com.petdrive.app.core.model.Pet
 import com.petdrive.app.core.model.Reminder
 import com.petdrive.app.core.model.ReminderCategory
 import com.petdrive.app.core.util.relativeReminderDateTimeLabel
+import com.petdrive.app.features.incidents.spanishDate
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 private val BrandGreen = Color(0xFF406E5F)
 private val SubtitleGray = Color(0xFF666666)
@@ -61,6 +75,13 @@ internal fun categoryFor(apiValue: String): ReminderCategory? =
 
 internal fun formatReminderDate(iso: String): String = relativeReminderDateTimeLabel(iso)
 
+// Mirrors relativeReminderDateTimeLabel's own parsing: Reminder.due_date's first 10 chars
+// are treated as the local calendar day with no zone conversion, so the day a reminder is
+// filed under here always matches the day shown in its row/detail.
+private fun reminderDueLocalDate(iso: String): LocalDate? =
+    runCatching { LocalDate.parse(iso.take(10)) }.getOrNull()
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecordatoriosListScreen(
     selectedPet: Pet?,
@@ -70,9 +91,11 @@ fun RecordatoriosListScreen(
     viewModel: RemindersViewModel = viewModel(),
 ) {
     val listState by viewModel.listState.collectAsState()
+    var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
+    var showDatePicker by remember { mutableStateOf(false) }
 
-    LaunchedEffect(selectedPet?.id) {
-        selectedPet?.id?.let { viewModel.fetchRecordatorios(it) }
+    LaunchedEffect(Unit) {
+        viewModel.fetchRecordatorios()
     }
 
     Column(
@@ -101,11 +124,41 @@ fun RecordatoriosListScreen(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Revisa y gestiona los recordatorios de tu mascota.",
+                text = "Revisa y gestiona los recordatorios de todas tus mascotas.",
                 color = SubtitleGray,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,
             )
+            Spacer(modifier = Modifier.height(20.dp))
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, CardBorder),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showDatePicker = true },
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.Event, contentDescription = null, tint = BrandGreen, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = "Buscar por fecha", color = SubtitleGray, fontSize = 12.sp)
+                        Text(
+                            text = selectedDate?.let { spanishDate(it) } ?: "Todas las fechas",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                        )
+                    }
+                    if (selectedDate != null) {
+                        IconButton(onClick = { selectedDate = null }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Quitar filtro de fecha", tint = SubtitleGray)
+                        }
+                    }
+                }
+            }
             Spacer(modifier = Modifier.height(20.dp))
             if (selectedPet?.canEdit != false) {
                 Button(
@@ -131,9 +184,19 @@ fun RecordatoriosListScreen(
                     fontSize = 14.sp,
                 )
                 is RecordatoriosListUiState.Loaded -> {
-                    if (state.reminders.isEmpty()) {
+                    val filterDate = selectedDate
+                    val visibleReminders = if (filterDate != null) {
+                        state.reminders.filter { it.status == "pending" && reminderDueLocalDate(it.dueDate) == filterDate }
+                    } else {
+                        state.reminders
+                    }
+                    if (visibleReminders.isEmpty()) {
                         Text(
-                            text = "Aún no tienes recordatorios.",
+                            text = if (filterDate != null) {
+                                "No tienes recordatorios pendientes para esa fecha."
+                            } else {
+                                "Aún no tienes recordatorios."
+                            },
                             color = SubtitleGray,
                             fontSize = 14.sp,
                             textAlign = TextAlign.Center,
@@ -146,13 +209,36 @@ fun RecordatoriosListScreen(
                                 .fillMaxWidth()
                                 .padding(bottom = 24.dp),
                         ) {
-                            state.reminders.forEach { reminder ->
+                            visibleReminders.forEach { reminder ->
                                 RecordatorioRowItem(reminder = reminder, onClick = { onOpenDetail(reminder) })
                             }
                         }
                     }
                 }
             }
+        }
+    }
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = (selectedDate ?: LocalDate.now()).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    val millis = datePickerState.selectedDateMillis
+                    if (millis != null) {
+                        selectedDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                    }
+                    showDatePicker = false
+                }) { Text("Aceptar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancelar") }
+            },
+        ) {
+            DatePicker(state = datePickerState)
         }
     }
 }
@@ -189,6 +275,9 @@ private fun RecordatorioRowItem(reminder: Reminder, onClick: () -> Unit) {
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = reminder.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                reminder.petName?.let {
+                    Text(text = it, color = BrandGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
                 Text(
                     text = "${category?.label ?: reminder.category} · ${formatReminderDate(reminder.dueDate)}",
                     color = SubtitleGray,

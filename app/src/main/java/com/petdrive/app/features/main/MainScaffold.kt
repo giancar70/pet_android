@@ -175,7 +175,9 @@ fun MainScaffold(onLoggedOut: () -> Unit) {
             RecordatorioDetailScreen(
                 selectedPet = selectedPet,
                 userFullName = userFullName,
+                petId = currentRecordatorioDetail.petId ?: selectedPet?.id.orEmpty(),
                 reminderId = currentRecordatorioDetail.id,
+                canEdit = currentRecordatorioDetail.petCanEdit ?: (selectedPet?.canEdit != false),
                 onBack = { recordatorioDetail = null },
                 onDeleted = { recordatorioDetail = null },
             )

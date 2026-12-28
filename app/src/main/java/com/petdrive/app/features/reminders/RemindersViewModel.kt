@@ -51,9 +51,9 @@ class RemindersViewModel : ViewModel() {
     private val _deleteState = MutableStateFlow<DeleteReminderUiState>(DeleteReminderUiState.Idle)
     val deleteState: StateFlow<DeleteReminderUiState> = _deleteState.asStateFlow()
 
-    // Tracks which pet's list is currently held in _listState so fetchRecordatorios can
-    // skip a redundant network call when nothing has changed -- see that function.
-    private var lastFetchedPetId: String? = null
+    // Tracks whether the cross-pet list has already been fetched once, so fetchRecordatorios
+    // can skip a redundant network call when nothing has changed -- see that function.
+    private var hasFetchedReminders = false
 
     fun fetchRecordatorioDetail(petId: String, reminderId: String) {
         _detailState.value = RecordatorioDetailUiState.Loading
@@ -93,21 +93,23 @@ class RemindersViewModel : ViewModel() {
         _deleteState.value = DeleteReminderUiState.Idle
     }
 
-    // Blocks not affected by an unrelated navigation shouldn't refetch: if this pet's
-    // list is already loaded, re-entering the screen is a no-op instead of a fresh
-    // network round-trip. createRecordatorio/deleteRecordatorio keep this list in sync
-    // locally on success, so a real change is reflected without invalidating the cache.
-    fun fetchRecordatorios(petId: String, forceRefresh: Boolean = false) {
-        if (!forceRefresh && petId == lastFetchedPetId && _listState.value is RecordatoriosListUiState.Loaded) {
+    // Shows every reminder across every pet the tutor owns or has view access to --
+    // not just whichever pet is currently selected on the device. Blocks not affected
+    // by an unrelated navigation shouldn't refetch: if the list is already loaded,
+    // re-entering the screen is a no-op instead of a fresh network round-trip.
+    // createRecordatorio/deleteRecordatorio keep this list in sync locally on success,
+    // so a real change is reflected without invalidating the cache.
+    fun fetchRecordatorios(forceRefresh: Boolean = false) {
+        if (!forceRefresh && hasFetchedReminders && _listState.value is RecordatoriosListUiState.Loaded) {
             return
         }
-        lastFetchedPetId = petId
+        hasFetchedReminders = true
         if (_listState.value !is RecordatoriosListUiState.Loaded) {
             _listState.value = RecordatoriosListUiState.Loading
         }
         viewModelScope.launch {
             try {
-                val reminders: List<Reminder> = ApiClient.get(ApiEndpoints.petReminders(petId))
+                val reminders: List<Reminder> = ApiClient.get(ApiEndpoints.REMINDERS_ALL)
                 _listState.value = RecordatoriosListUiState.Loaded(reminders)
             } catch (e: ApiError.ServerError) {
                 _listState.value = RecordatoriosListUiState.Error(e.errorMessage)
@@ -119,6 +121,7 @@ class RemindersViewModel : ViewModel() {
 
     fun createRecordatorio(
         petId: String,
+        petName: String,
         category: String,
         title: String,
         dueDateIso: String,
@@ -137,7 +140,12 @@ class RemindersViewModel : ViewModel() {
                     customDays = customDays,
                     notifyPush = notifyPush,
                 )
-                val reminder: Reminder = ApiClient.post(ApiEndpoints.petReminders(petId), request)
+                val created: Reminder = ApiClient.post(ApiEndpoints.petReminders(petId), request)
+                // The per-pet create endpoint's response doesn't carry pet_id/pet_name/pet_can_edit
+                // (those only come from the cross-pet GET /pets/reminders/ endpoint) -- filled in
+                // here from what the caller already knows, so the optimistic prepend below stays
+                // consistent with rows fetched by fetchRecordatorios().
+                val reminder = created.copy(petId = petId, petName = petName, petCanEdit = true)
                 _createState.value = CreateReminderUiState.Success(reminder)
                 // Updates just this block locally instead of refetching the whole list.
                 (_listState.value as? RecordatoriosListUiState.Loaded)?.let {

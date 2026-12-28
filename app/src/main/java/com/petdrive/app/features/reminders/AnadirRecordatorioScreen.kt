@@ -343,6 +343,7 @@ private fun RecordatorioFormContent(
                             validationError = null
                             viewModel.createRecordatorio(
                                 petId = petId,
+                                petName = selectedPet?.name.orEmpty(),
                                 category = category.apiValue,
                                 title = titulo.trim(),
                                 // dueDateTime is the device's local wall-clock picker value with no

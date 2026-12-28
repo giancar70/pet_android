@@ -26,6 +26,13 @@ data class Reminder(
     @SerialName("notify_email") val notifyEmail: Boolean = false,
     val status: String,
     @SerialName("created_at") val createdAt: String,
+    // Only populated by the cross-pet GET /pets/reminders/ endpoint (ApiEndpoints.REMINDERS_ALL) --
+    // null when fetched via the per-pet GET /pets/{petId}/reminders/ endpoint, where the pet is
+    // already implicit in the request. The list screen uses these to route each row's detail/delete
+    // to the reminder's own pet rather than whichever pet is currently selected on the device.
+    @SerialName("pet_id") val petId: String? = null,
+    @SerialName("pet_name") val petName: String? = null,
+    @SerialName("pet_can_edit") val petCanEdit: Boolean? = null,
 )
 
 enum class ReminderCategory(val apiValue: String, val label: String) {

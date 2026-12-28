@@ -15,6 +15,7 @@ object ApiEndpoints {
     fun deviceTokenDelete(token: String) = "/auth/device-token/?token=$token"
     const val PETS = "/pets/"
     const val PET_OVERDUE_COUNT = "/pets/overdue-count/"
+    const val REMINDERS_ALL = "/pets/reminders/"
 
     fun petDetail(id: String) = "/pets/$id/"
     fun breeds(species: String) = "/pets/breeds/?species=$species"
