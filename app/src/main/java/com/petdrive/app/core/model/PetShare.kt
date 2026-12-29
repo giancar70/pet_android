@@ -36,6 +36,10 @@ data class PetShare(
     @SerialName("can_upload_documents") val canUploadDocuments: Boolean,
     @SerialName("user_email") val userEmail: String,
     @SerialName("user_full_name") val userFullName: String,
+    // Who sent the invite -- only populated on PetShareMineListView's "invitations
+    // received by me" rows (user_full_name there is the viewer's own name, not the
+    // sharer's). Empty on every other share-listing endpoint.
+    @SerialName("invited_by_full_name") val invitedByFullName: String = "",
     @SerialName("created_at") val createdAt: String,
 )
 

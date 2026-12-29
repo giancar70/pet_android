@@ -361,7 +361,7 @@ private fun InvitacionRecibidaRow(
                     modifier = Modifier.size(40.dp).background(Color(0xFFD9FEF2), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val source = share.userFullName.ifBlank { share.userEmail }
+                    val source = share.invitedByFullName.ifBlank { "?" }
                     Text(
                         text = source.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                         color = BrandGreen,
@@ -372,7 +372,7 @@ private fun InvitacionRecibidaRow(
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "${share.userFullName.ifBlank { share.userEmail }} quiere compartir a ${share.petName}",
+                        text = "${share.invitedByFullName.ifBlank { "Alguien" }} quiere compartir a ${share.petName}",
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                     )
