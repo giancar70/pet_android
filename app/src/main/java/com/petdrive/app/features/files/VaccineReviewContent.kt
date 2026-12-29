@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -27,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -257,6 +259,25 @@ internal fun RevisarVacunasDetectadasStep(
     LaunchedEffect(registerState) {
         if (registerState is RegisterVaccinesUiState.Success) onRegistered()
     }
+    // Set to the exact entries submitted so a 409 "ya registraste esta vacuna" dialog's
+    // "Continuar" can retry the same list with confirmDuplicate=true.
+    var lastSubmittedVaccines by remember { mutableStateOf<List<CreateVaccineDoseRequest>>(emptyList()) }
+    val duplicateState = registerState as? RegisterVaccinesUiState.Error
+    if (duplicateState != null && duplicateState.isDuplicate) {
+        AlertDialog(
+            onDismissRequest = { viewModel.resetRegisterFromDocumentState() },
+            title = { Text("Registro duplicado") },
+            text = { Text(duplicateState.message) },
+            confirmButton = {
+                TextButton(onClick = {
+                    selectedPet?.id?.let { viewModel.registerFromDocument(it, document.id, lastSubmittedVaccines, confirmDuplicate = true) }
+                }) { Text("Continuar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.resetRegisterFromDocumentState() }) { Text("Cancelar") }
+            },
+        )
+    }
     VaccineReviewContent(
         selectedPet = selectedPet,
         userFullName = userFullName,
@@ -264,9 +285,10 @@ internal fun RevisarVacunasDetectadasStep(
         saveLabel = { count -> "Registrar $count vacuna${if (count == 1) "" else "s"}" },
         allowSaveWithNone = false,
         isSaving = registerState is RegisterVaccinesUiState.Loading,
-        errorMessage = (registerState as? RegisterVaccinesUiState.Error)?.message,
+        errorMessage = duplicateState?.takeIf { !it.isDuplicate }?.message,
         onBack = onBack,
         onSave = { vaccines ->
+            lastSubmittedVaccines = vaccines
             selectedPet?.id?.let { viewModel.registerFromDocument(it, document.id, vaccines) }
         },
     )
