@@ -372,7 +372,7 @@ private fun InvitacionRecibidaRow(
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "${share.userFullName.ifBlank { share.userEmail }} quiere compartir ${share.petName}",
+                        text = "${share.userFullName.ifBlank { share.userEmail }} quiere compartir a ${share.petName}",
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                     )
