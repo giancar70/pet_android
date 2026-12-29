@@ -1,8 +1,11 @@
 package com.petdrive.app.core.notifications
 
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.petdrive.app.MainActivity
 import com.petdrive.app.R
 import com.petdrive.app.core.network.ApiClient
 import com.petdrive.app.core.network.ApiEndpoints
@@ -37,6 +40,17 @@ object OverdueBadgeManager {
         }
         if (!manager.areNotificationsEnabled()) return
         val label = if (count == 1) "Tienes 1 registro vencido" else "Tienes $count registros vencidos"
+        // Without a content intent, tapping this notification does nothing -- same gap
+        // documented in PetFirebaseMessagingService.onMessageReceived.
+        val contentIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            0,
+            contentIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         val notification = NotificationCompat.Builder(context, OVERDUE_NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher_foreground)
             .setContentTitle(label)
@@ -45,6 +59,7 @@ object OverdueBadgeManager {
             .setOngoing(false)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setContentIntent(pendingIntent)
             .build()
         manager.notify(OVERDUE_NOTIFICATION_ID, notification)
     }
