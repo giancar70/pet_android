@@ -17,6 +17,9 @@ data class CreateDewormingApplicationRequest(
     // saves the application as COMPLETED instead of ACTIVE
     // (DewormingApplicationSerializer.create).
     @SerialName("mark_completed") val markCompleted: Boolean = false,
+    // Set once the user has seen the "ya registraste esta desparasitación" warning (a
+    // 409 from DewormingApplicationSerializer.create()) and chosen to proceed anyway.
+    @SerialName("confirm_duplicate") val confirmDuplicate: Boolean = false,
 )
 
 // Same per-application shape as CreateDewormingApplicationRequest, reused as-is for

@@ -174,6 +174,12 @@ private fun DesparasitacionFormContent(
     // the moment it's saved. Mutually exclusive with pendingWarningDate above: that one
     // only fires once this one doesn't (see the submit button's when-branch ordering).
     var pendingOverdueConfirmDate by remember { mutableStateOf<LocalDate?>(null) }
+    // Set when a create attempt gets back a 409 "ya registraste esta desparasitación" --
+    // shows a confirm/cancel dialog instead of the plain red error text; "Continuar"
+    // retries the same save with confirmDuplicate=true. Tracks the markCompleted used in
+    // that failed attempt so the retry preserves it.
+    var pendingDuplicateMessage by remember { mutableStateOf<String?>(null) }
+    var lastMarkCompletedAttempt by remember { mutableStateOf(false) }
 
     LaunchedEffect(selectedPet?.id) {
         if (onDraftSaved == null && existingDesparasitacion == null) selectedPet?.id?.let { viewModel.fetchDesparasitaciones(it) }
@@ -201,7 +207,7 @@ private fun DesparasitacionFormContent(
     // "No". existingDesparasitacion selects PATCH (edit) vs POST (create); the
     // draft-save path never reaches here (it returns straight from the button's own
     // onClick).
-    fun submit(markCompleted: Boolean) {
+    fun submit(markCompleted: Boolean, confirmDuplicate: Boolean = false) {
         val petId = selectedPet?.id ?: return
         if (existingDesparasitacion != null) {
             viewModel.updateDesparasitacion(
@@ -217,6 +223,7 @@ private fun DesparasitacionFormContent(
                 markCompleted = markCompleted,
             )
         } else {
+            lastMarkCompletedAttempt = markCompleted
             viewModel.createDesparasitacion(
                 petId = petId,
                 dewormingType = tipo.apiValue,
@@ -227,6 +234,7 @@ private fun DesparasitacionFormContent(
                 clinicName = veterinario,
                 notes = observaciones,
                 markCompleted = markCompleted,
+                confirmDuplicate = confirmDuplicate,
             )
         }
     }
@@ -255,6 +263,12 @@ private fun DesparasitacionFormContent(
         }
         if (createState is CreateDewormingUiState.Success) {
             onSaved()
+        }
+    }
+    LaunchedEffect(createState) {
+        val state = createState
+        if (state is CreateDewormingUiState.Error && state.isDuplicate) {
+            pendingDuplicateMessage = state.message
         }
     }
     // Editing goes straight back to the detail screen on success rather than through the
@@ -360,6 +374,23 @@ private fun DesparasitacionFormContent(
                     pendingOverdueConfirmDate = null
                     submit(markCompleted = true)
                 }) { Text("No") }
+            },
+        )
+    }
+
+    pendingDuplicateMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { pendingDuplicateMessage = null; viewModel.resetCreateState() },
+            title = { Text("Registro duplicado") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDuplicateMessage = null
+                    submit(markCompleted = lastMarkCompletedAttempt, confirmDuplicate = true)
+                }) { Text("Continuar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDuplicateMessage = null; viewModel.resetCreateState() }) { Text("Cancelar") }
             },
         )
     }
@@ -543,7 +574,7 @@ private fun DesparasitacionFormContent(
             }
 
             Spacer(modifier = Modifier.height(24.dp))
-            val apiErrorMessage = (createState as? CreateDewormingUiState.Error)?.message
+            val apiErrorMessage = (createState as? CreateDewormingUiState.Error)?.takeIf { !it.isDuplicate }?.message
                 ?: (updateState as? UpdateDewormingUiState.Error)?.message
             if (validationError != null || apiErrorMessage != null) {
                 Text(

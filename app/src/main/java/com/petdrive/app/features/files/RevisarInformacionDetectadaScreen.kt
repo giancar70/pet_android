@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Vaccines
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -122,6 +124,16 @@ fun RevisarInformacionDetectadaScreen(
     val scope = rememberCoroutineScope()
     var reviewStep by remember { mutableStateOf<ReviewStep>(ReviewStep.Summary) }
     var saveError by remember { mutableStateOf<String?>(null) }
+    // Retry state for "Guardar registros": a duplicate-vaccine/deworming 409 on one batch
+    // must not re-upload the document or re-register a batch that already succeeded, so
+    // these survive across retries of startSave() rather than being local to it.
+    var documentId by remember { mutableStateOf<String?>(null) }
+    var vaccinesRegistered by remember { mutableStateOf(false) }
+    var dewormingsRegistered by remember { mutableStateOf(false) }
+    var confirmDuplicateVaccines by remember { mutableStateOf(false) }
+    var confirmDuplicateDewormings by remember { mutableStateOf(false) }
+    var pendingDuplicateMessage by remember { mutableStateOf<String?>(null) }
+    var pendingDuplicateIsVaccine by remember { mutableStateOf(true) }
 
     var petDraft by remember(analysis, pet.id) {
         mutableStateOf(
@@ -201,30 +213,33 @@ fun RevisarInformacionDetectadaScreen(
                     }
                 }
 
-                val bytes = mergedImageBytes()
-                // analyzed=true: this document was already classified/extracted via
-                // analyze-cartilla above, so the backend shouldn't re-run its own
-                // (narrower, vaccine-only) extraction pass on top of it.
-                filesViewModel.uploadDocument(pet.id, bytes, fileName, "image/jpeg", DocumentTypeOption.VACCINE_CARD.apiValue, analyzed = true)
-                val uploadResult = filesViewModel.uploadState.first { it !is UploadDocumentUiState.Loading }
-                val documentId = when (uploadResult) {
-                    is UploadDocumentUiState.Success -> uploadResult.document.id
-                    is UploadDocumentUiState.Error -> {
-                        saveError = uploadResult.message
-                        reviewStep = ReviewStep.Summary
-                        return@launch
-                    }
-                    else -> {
-                        saveError = "No se pudo subir el documento."
-                        reviewStep = ReviewStep.Summary
-                        return@launch
+                if (documentId == null) {
+                    val bytes = mergedImageBytes()
+                    // analyzed=true: this document was already classified/extracted via
+                    // analyze-cartilla above, so the backend shouldn't re-run its own
+                    // (narrower, vaccine-only) extraction pass on top of it.
+                    filesViewModel.uploadDocument(pet.id, bytes, fileName, "image/jpeg", DocumentTypeOption.VACCINE_CARD.apiValue, analyzed = true)
+                    val uploadResult = filesViewModel.uploadState.first { it !is UploadDocumentUiState.Loading }
+                    documentId = when (uploadResult) {
+                        is UploadDocumentUiState.Success -> uploadResult.document.id
+                        is UploadDocumentUiState.Error -> {
+                            saveError = uploadResult.message
+                            reviewStep = ReviewStep.Summary
+                            return@launch
+                        }
+                        else -> {
+                            saveError = "No se pudo subir el documento."
+                            reviewStep = ReviewStep.Summary
+                            return@launch
+                        }
                     }
                 }
+                val docId = documentId!!
 
-                if (vaccineDrafts.isNotEmpty()) {
+                if (!vaccinesRegistered && vaccineDrafts.isNotEmpty()) {
                     vaccinesViewModel.registerFromDocument(
                         pet.id,
-                        documentId,
+                        docId,
                         vaccineDrafts.map {
                             CreateVaccineDoseRequest(
                                 vaccineName = it.vaccineName,
@@ -234,19 +249,26 @@ fun RevisarInformacionDetectadaScreen(
                                 notes = it.notes,
                             )
                         },
+                        confirmDuplicate = confirmDuplicateVaccines,
                     )
                     val vaccineResult = vaccinesViewModel.registerFromDocumentState.first { it !is RegisterVaccinesUiState.Loading }
                     if (vaccineResult is RegisterVaccinesUiState.Error) {
-                        saveError = vaccineResult.message
+                        if (vaccineResult.isDuplicate) {
+                            pendingDuplicateMessage = vaccineResult.message
+                            pendingDuplicateIsVaccine = true
+                        } else {
+                            saveError = vaccineResult.message
+                        }
                         reviewStep = ReviewStep.Summary
                         return@launch
                     }
+                    vaccinesRegistered = true
                 }
 
-                if (dewormingDrafts.isNotEmpty()) {
+                if (!dewormingsRegistered && dewormingDrafts.isNotEmpty()) {
                     dewormingViewModel.registerFromDocument(
                         pet.id,
-                        documentId,
+                        docId,
                         dewormingDrafts.map {
                             CreateDewormingApplicationRequest(
                                 dewormingType = it.dewormingType,
@@ -257,13 +279,20 @@ fun RevisarInformacionDetectadaScreen(
                                 notes = it.notes,
                             )
                         },
+                        confirmDuplicate = confirmDuplicateDewormings,
                     )
                     val dewormingResult = dewormingViewModel.registerFromDocumentState.first { it !is RegisterDewormingsUiState.Loading }
                     if (dewormingResult is RegisterDewormingsUiState.Error) {
-                        saveError = dewormingResult.message
+                        if (dewormingResult.isDuplicate) {
+                            pendingDuplicateMessage = dewormingResult.message
+                            pendingDuplicateIsVaccine = false
+                        } else {
+                            saveError = dewormingResult.message
+                        }
                         reviewStep = ReviewStep.Summary
                         return@launch
                     }
+                    dewormingsRegistered = true
                 }
 
                 onSaved(vaccineDrafts.size, dewormingDrafts.size)
@@ -272,6 +301,24 @@ fun RevisarInformacionDetectadaScreen(
                 reviewStep = ReviewStep.Summary
             }
         }
+    }
+
+    pendingDuplicateMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { pendingDuplicateMessage = null },
+            title = { Text("Registro duplicado") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDuplicateMessage = null
+                    if (pendingDuplicateIsVaccine) confirmDuplicateVaccines = true else confirmDuplicateDewormings = true
+                    startSave()
+                }) { Text("Continuar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDuplicateMessage = null }) { Text("Cancelar") }
+            },
+        )
     }
 
     when (val current = reviewStep) {

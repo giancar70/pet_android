@@ -18,7 +18,10 @@ sealed interface CreateVaccineDoseUiState {
     data object Idle : CreateVaccineDoseUiState
     data object Loading : CreateVaccineDoseUiState
     data class Success(val dose: VaccineDose) : CreateVaccineDoseUiState
-    data class Error(val message: String) : CreateVaccineDoseUiState
+    // isDuplicate: true when this came from the backend's 409 "ya registraste esta
+    // vacuna" response -- lets the screen show a confirm/cancel dialog instead of a
+    // plain red error, and retry with confirmDuplicate=true on confirmation.
+    data class Error(val message: String, val isDuplicate: Boolean = false) : CreateVaccineDoseUiState
 }
 
 sealed interface VaccinesListUiState {
@@ -44,7 +47,8 @@ sealed interface RegisterVaccinesUiState {
     data object Idle : RegisterVaccinesUiState
     data object Loading : RegisterVaccinesUiState
     data class Success(val doses: List<VaccineDose>) : RegisterVaccinesUiState
-    data class Error(val message: String) : RegisterVaccinesUiState
+    // Mirrors CreateVaccineDoseUiState.Error.isDuplicate -- see that type.
+    data class Error(val message: String, val isDuplicate: Boolean = false) : RegisterVaccinesUiState
 }
 
 sealed interface UpdateVaccineDoseUiState {
@@ -125,6 +129,7 @@ class VaccinesViewModel : ViewModel() {
         vetName: String? = null,
         notes: String?,
         markCompleted: Boolean = false,
+        confirmDuplicate: Boolean = false,
     ) {
         _createState.value = CreateVaccineDoseUiState.Loading
         viewModelScope.launch {
@@ -137,6 +142,7 @@ class VaccinesViewModel : ViewModel() {
                     vetName = vetName?.takeIf { it.isNotBlank() },
                     notes = notes?.takeIf { it.isNotBlank() },
                     markCompleted = markCompleted,
+                    confirmDuplicate = confirmDuplicate,
                 )
                 val dose: VaccineDose = ApiClient.post(ApiEndpoints.petVaccineDoses(petId), request)
                 _createState.value = CreateVaccineDoseUiState.Success(dose)
@@ -145,7 +151,7 @@ class VaccinesViewModel : ViewModel() {
                     _listState.value = VaccinesListUiState.Loaded(listOf(dose) + it.doses)
                 }
             } catch (e: ApiError.ServerError) {
-                _createState.value = CreateVaccineDoseUiState.Error(e.errorMessage)
+                _createState.value = CreateVaccineDoseUiState.Error(e.errorMessage, isDuplicate = e.code == 409)
             } catch (e: ApiError) {
                 _createState.value = CreateVaccineDoseUiState.Error(e.message ?: "No se pudo guardar la vacuna.")
             }
@@ -183,13 +189,19 @@ class VaccinesViewModel : ViewModel() {
     // Confirms the (possibly user-edited) list of vaccines detected on a
     // document_type=vaccine_card Document, creating one VaccineDose per entry in a
     // single request -- see VaccineDoseBulkCreateFromDocumentView (apps/pet/views.py).
-    fun registerFromDocument(petId: String, documentId: String, vaccines: List<CreateVaccineDoseRequest>) {
+    fun registerFromDocument(
+        petId: String,
+        documentId: String,
+        vaccines: List<CreateVaccineDoseRequest>,
+        confirmDuplicate: Boolean = false,
+    ) {
         _registerFromDocumentState.value = RegisterVaccinesUiState.Loading
         viewModelScope.launch {
             try {
+                val entries = if (confirmDuplicate) vaccines.map { it.copy(confirmDuplicate = true) } else vaccines
                 val doses: List<VaccineDose> = ApiClient.post(
                     ApiEndpoints.petDocumentRegisterVaccines(petId, documentId),
-                    RegisterVaccinesFromDocumentRequest(vaccines = vaccines),
+                    RegisterVaccinesFromDocumentRequest(vaccines = entries),
                 )
                 _registerFromDocumentState.value = RegisterVaccinesUiState.Success(doses)
                 // Updates just this block locally instead of refetching the whole list.
@@ -197,7 +209,7 @@ class VaccinesViewModel : ViewModel() {
                     _listState.value = VaccinesListUiState.Loaded(doses + it.doses)
                 }
             } catch (e: ApiError.ServerError) {
-                _registerFromDocumentState.value = RegisterVaccinesUiState.Error(e.errorMessage)
+                _registerFromDocumentState.value = RegisterVaccinesUiState.Error(e.errorMessage, isDuplicate = e.code == 409)
             } catch (e: ApiError) {
                 _registerFromDocumentState.value = RegisterVaccinesUiState.Error(e.message ?: "No se pudieron registrar las vacunas.")
             }

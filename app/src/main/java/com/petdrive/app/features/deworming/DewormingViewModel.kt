@@ -18,7 +18,10 @@ sealed interface CreateDewormingUiState {
     data object Idle : CreateDewormingUiState
     data object Loading : CreateDewormingUiState
     data class Success(val application: DewormingApplication) : CreateDewormingUiState
-    data class Error(val message: String) : CreateDewormingUiState
+    // isDuplicate: true when this came from the backend's 409 "ya registraste esta
+    // desparasitación" response -- lets the screen show a confirm/cancel dialog instead
+    // of a plain red error, and retry with confirmDuplicate=true on confirmation.
+    data class Error(val message: String, val isDuplicate: Boolean = false) : CreateDewormingUiState
 }
 
 sealed interface DewormingListUiState {
@@ -31,7 +34,8 @@ sealed interface RegisterDewormingsUiState {
     data object Idle : RegisterDewormingsUiState
     data object Loading : RegisterDewormingsUiState
     data class Success(val applications: List<DewormingApplication>) : RegisterDewormingsUiState
-    data class Error(val message: String) : RegisterDewormingsUiState
+    // Mirrors CreateDewormingUiState.Error.isDuplicate -- see that type.
+    data class Error(val message: String, val isDuplicate: Boolean = false) : RegisterDewormingsUiState
 }
 
 sealed interface DewormingDetailUiState {
@@ -127,6 +131,7 @@ class DewormingViewModel : ViewModel() {
         clinicName: String? = null,
         notes: String?,
         markCompleted: Boolean = false,
+        confirmDuplicate: Boolean = false,
     ) {
         _createState.value = CreateDewormingUiState.Loading
         viewModelScope.launch {
@@ -140,6 +145,7 @@ class DewormingViewModel : ViewModel() {
                     clinicName = clinicName?.takeIf { it.isNotBlank() },
                     notes = notes?.takeIf { it.isNotBlank() },
                     markCompleted = markCompleted,
+                    confirmDuplicate = confirmDuplicate,
                 )
                 val application: DewormingApplication =
                     ApiClient.post(ApiEndpoints.petDewormingApplications(petId), request)
@@ -149,7 +155,7 @@ class DewormingViewModel : ViewModel() {
                     _listState.value = DewormingListUiState.Loaded(listOf(application) + it.applications)
                 }
             } catch (e: ApiError.ServerError) {
-                _createState.value = CreateDewormingUiState.Error(e.errorMessage)
+                _createState.value = CreateDewormingUiState.Error(e.errorMessage, isDuplicate = e.code == 409)
             } catch (e: ApiError) {
                 _createState.value = CreateDewormingUiState.Error(e.message ?: "No se pudo guardar la desparasitación.")
             }
@@ -159,20 +165,26 @@ class DewormingViewModel : ViewModel() {
     // Confirms the (possibly user-edited) list of deworming applications detected on a
     // Cartilla/Pasaporte scan, creating one DewormingApplication per entry in a single
     // request -- see DewormingApplicationBulkCreateFromDocumentView (apps/pet/views.py).
-    fun registerFromDocument(petId: String, documentId: String, applications: List<CreateDewormingApplicationRequest>) {
+    fun registerFromDocument(
+        petId: String,
+        documentId: String,
+        applications: List<CreateDewormingApplicationRequest>,
+        confirmDuplicate: Boolean = false,
+    ) {
         _registerFromDocumentState.value = RegisterDewormingsUiState.Loading
         viewModelScope.launch {
             try {
+                val entries = if (confirmDuplicate) applications.map { it.copy(confirmDuplicate = true) } else applications
                 val created: List<DewormingApplication> = ApiClient.post(
                     ApiEndpoints.petDocumentRegisterDewormings(petId, documentId),
-                    RegisterDewormingsFromDocumentRequest(dewormings = applications),
+                    RegisterDewormingsFromDocumentRequest(dewormings = entries),
                 )
                 _registerFromDocumentState.value = RegisterDewormingsUiState.Success(created)
                 (_listState.value as? DewormingListUiState.Loaded)?.let {
                     _listState.value = DewormingListUiState.Loaded(created + it.applications)
                 }
             } catch (e: ApiError.ServerError) {
-                _registerFromDocumentState.value = RegisterDewormingsUiState.Error(e.errorMessage)
+                _registerFromDocumentState.value = RegisterDewormingsUiState.Error(e.errorMessage, isDuplicate = e.code == 409)
             } catch (e: ApiError) {
                 _registerFromDocumentState.value = RegisterDewormingsUiState.Error(e.message ?: "No se pudieron registrar las desparasitaciones.")
             }

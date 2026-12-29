@@ -162,6 +162,12 @@ private fun VacunaFormContent(
     // pending) saves normally; "No" (not pending anymore) saves with markCompleted so the
     // dose is stored as COMPLETED instead of ACTIVE (shown as "Completada").
     var pendingOverdueConfirmDate by remember { mutableStateOf<LocalDate?>(null) }
+    // Set when a create attempt gets back a 409 "ya registraste esta vacuna" -- shows a
+    // confirm/cancel dialog instead of the plain red error text; "Continuar" retries the
+    // same save with confirmDuplicate=true. Tracks the markCompleted used in that failed
+    // attempt so the retry preserves it.
+    var pendingDuplicateMessage by remember { mutableStateOf<String?>(null) }
+    var lastMarkCompletedAttempt by remember { mutableStateOf(false) }
 
     // Recomputed every recomposition (cheap) so it reacts immediately to either date
     // picker without a separate effect -- próxima vacunación is optional, so there's
@@ -199,6 +205,12 @@ private fun VacunaFormContent(
         val state = createState
         if (state is CreateVaccineDoseUiState.Success) {
             onSaved(SavedVacuna(name = state.dose.vaccine, dateDisplay = spanishDate(date)))
+        }
+    }
+    LaunchedEffect(createState) {
+        val state = createState
+        if (state is CreateVaccineDoseUiState.Error && state.isDuplicate) {
+            pendingDuplicateMessage = state.message
         }
     }
     // Editing goes straight back to the detail screen on success rather than through the
@@ -270,7 +282,7 @@ private fun VacunaFormContent(
     // dialog's two buttons below -- markCompleted is only ever true from that dialog's
     // "No". existingVacuna selects PATCH (edit) vs POST (create); the draft-save path
     // never reaches here (it returns straight from the button's own onClick).
-    fun saveVacuna(markCompleted: Boolean) {
+    fun saveVacuna(markCompleted: Boolean, confirmDuplicate: Boolean = false) {
         val petId = selectedPet!!.id
         if (existingVacuna != null) {
             viewModel.updateVacuna(
@@ -285,6 +297,7 @@ private fun VacunaFormContent(
                 markCompleted = markCompleted,
             )
         } else {
+            lastMarkCompletedAttempt = markCompleted
             viewModel.createVacuna(
                 petId = petId,
                 vaccineName = vacunaAplicada,
@@ -294,6 +307,7 @@ private fun VacunaFormContent(
                 vetName = veterinario,
                 notes = observaciones,
                 markCompleted = markCompleted,
+                confirmDuplicate = confirmDuplicate,
             )
         }
     }
@@ -314,6 +328,23 @@ private fun VacunaFormContent(
                     pendingOverdueConfirmDate = null
                     saveVacuna(markCompleted = true)
                 }) { Text("No") }
+            },
+        )
+    }
+
+    pendingDuplicateMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { pendingDuplicateMessage = null; viewModel.resetCreateState() },
+            title = { Text("Registro duplicado") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDuplicateMessage = null
+                    saveVacuna(markCompleted = lastMarkCompletedAttempt, confirmDuplicate = true)
+                }) { Text("Continuar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDuplicateMessage = null; viewModel.resetCreateState() }) { Text("Cancelar") }
             },
         )
     }
@@ -504,7 +535,7 @@ private fun VacunaFormContent(
             }
 
             Spacer(modifier = Modifier.height(24.dp))
-            val apiErrorMessage = (createState as? CreateVaccineDoseUiState.Error)?.message
+            val apiErrorMessage = (createState as? CreateVaccineDoseUiState.Error)?.takeIf { !it.isDuplicate }?.message
                 ?: (updateState as? UpdateVaccineDoseUiState.Error)?.message
             if (validationError != null || apiErrorMessage != null) {
                 Text(

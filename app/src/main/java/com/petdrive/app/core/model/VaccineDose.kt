@@ -15,6 +15,9 @@ data class CreateVaccineDoseRequest(
     // (the date is in the past, but it isn't actually pending anymore) -- the backend
     // saves the dose as COMPLETED instead of ACTIVE (VaccineDoseSerializer.create).
     @SerialName("mark_completed") val markCompleted: Boolean = false,
+    // Set once the user has seen the "ya registraste esta vacuna" warning (a 409 from
+    // VaccineDoseSerializer.create()) and chosen to proceed anyway.
+    @SerialName("confirm_duplicate") val confirmDuplicate: Boolean = false,
 )
 
 // Same per-vaccine shape as CreateVaccineDoseRequest, reused as-is for
