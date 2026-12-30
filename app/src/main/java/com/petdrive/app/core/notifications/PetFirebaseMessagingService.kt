@@ -26,6 +26,13 @@ class PetFirebaseMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
+        // Silent badge-update push (see apps/notifications/push.py's
+        // send_overdue_count_update) -- data-only, no notification/title, handled
+        // entirely by rebuilding the badge-faking notification from the carried count.
+        message.data["overdue_count"]?.toIntOrNull()?.let {
+            OverdueBadgeManager.show(this, it)
+            return
+        }
         val title = message.notification?.title ?: message.data["title"] ?: return
         val body = message.notification?.body ?: message.data["body"].orEmpty()
         val manager = NotificationManagerCompat.from(this)

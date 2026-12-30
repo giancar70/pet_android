@@ -33,6 +33,13 @@ object OverdueBadgeManager {
 
     suspend fun refresh(context: Context) {
         val count = runCatching { ApiClient.get<OverdueCountResponse>(ApiEndpoints.PET_OVERDUE_COUNT) }.getOrNull()?.count ?: return
+        show(context, count)
+    }
+
+    // Called directly from PetFirebaseMessagingService.onMessageReceived with the count
+    // already carried on the backend's silent push (see apps/notifications/push.py's
+    // send_overdue_count_update) -- no round trip back to the server needed there.
+    fun show(context: Context, count: Int) {
         val manager = NotificationManagerCompat.from(context)
         if (count <= 0) {
             manager.cancel(OVERDUE_NOTIFICATION_ID)
