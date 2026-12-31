@@ -186,6 +186,7 @@ fun SubirArchivoScreen(
             userFullName = userFullName,
             onBack = onBack,
             onTypeSelected = { entry -> step = UploadStep.Picker(entry.option, entry.label) },
+            title = "¿Qué archivo desea subir?",
         )
         is UploadStep.Picker -> SubirArchivoStep(
             selectedPet = selectedPet,

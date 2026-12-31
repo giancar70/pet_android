@@ -325,6 +325,7 @@ internal fun DocumentTypeSelectionStep(
     userFullName: String?,
     onBack: () -> Unit,
     onTypeSelected: (ScanTypeOption) -> Unit,
+    title: String = "¿Qué desea escanear?",
 ) {
     Column(
         modifier = Modifier
@@ -344,7 +345,7 @@ internal fun DocumentTypeSelectionStep(
             canSwitchPet = false,
         )
         Column(modifier = Modifier.padding(horizontal = 24.dp)) {
-            Text(text = "¿Qué desea escanear?", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(text = title, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(16.dp))
             ScanTypeOptions.forEach { entry ->
                 Surface(
